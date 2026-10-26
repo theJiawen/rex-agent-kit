@@ -56,8 +56,9 @@ return function(opts)
       end
       if err ~= nil then error(err, 0) end
       -- The app hears of the new tab on another connection than this action's answer, so selecting it at once can lose
-      -- the race: the app then shows the session's usual tab instead. A short wait lets the tab reach the app first.
-      rex.sleep(0.25)
+      -- the race: the app then shows the session's usual tab instead. A short wait lets the tab reach the app first
+      -- (init.lua has no rex.sleep; that's only in rex do scripts).
+      rex.exec({ "/bin/sleep", "0.25" }, { timeout = 5 })
       rex.client.queue("session.select", { session_id = session, window_id = window })
       return { session_id = session, window_id = window }
     end,
