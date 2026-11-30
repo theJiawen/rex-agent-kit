@@ -44,7 +44,7 @@ case ${1:-} in
       [ $(( $(jq -r '.toggles // 1' "$state") % 2 )) = 1 ] && ui client.sidebar.toggle
     fi
     rex kill "$demo" >/dev/null 2>&1 || true
-    rm -rf "$root" "$state"
+    rm -rf "$root" "$state" "$(dirname "$state")/${demo#session:}".{json,log}   # and the wall's, if it was up
     echo "Demo closed."
     exit 0 ;;
   --go)   # run in the background by a Claude demo: hand each Claude its task, a moment apart

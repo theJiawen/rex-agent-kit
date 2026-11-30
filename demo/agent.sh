@@ -45,15 +45,42 @@ step() {
   [ $(( ${#done} + 1 + detail_len )) -gt "$(width)" ] && detail=""
   printf '\r\033[K%s●%s %s %s\n' "$green" "$off" "$(fit "$done")" "$detail"
 }
+# Tell the terminal what it's doing, as a real agent does (Rex's Program Status, OSC 7501): STATE [KIND].
+report() { printf '\033]7501;state=%s%s:app=stand-in\033\\' "$1" "${2:+:kind=$2}"; }
+
+# Stop and wait on you, the way an agent asks: Enter answers, or it answers itself after a few seconds.
+ask() {
+  local kind=$1 text=$2
+  report blocked "$kind"
+  printf '%s?%s %s %s(Enter)%s' "$yellow" "$off" "$(fit "$text")" "$dim" "$off"
+  read -r -s -t $(( 6 + RANDOM % 8 )) _ </dev/tty || true
+  printf '\r\033[K%s●%s %s\n' "$green" "$off" "$(fit "Answered: $text")"
+  report working
+}
+
 tput civis 2>/dev/null
-trap 'tput cnorm 2>/dev/null' EXIT
+trap 'report idle; tput cnorm 2>/dev/null' EXIT
 
 clear
 printf '%s%s%s\n%s%s%s\n\n' "$bold" "$task" "$off" "$dim" "$(fit "$goal")" "$off"
 printf '%s☐ Read the code it touches\n☐ Make the change\n☐ Tests green%s\n\n' "$dim" "$off"
 
 passed=$(( 80 + RANDOM % 60 ))
+left=$(( 4 + RANDOM % 10 ))   # steps until this round of work is done
+report working
 while :; do
+  # Now and then it needs you; at the end of a round it's done and rests, then starts the next.
+  if [ $(( RANDOM % 9 )) = 0 ]; then
+    if [ $(( RANDOM % 2 )) = 0 ]; then ask permission "Edit $(pick "${files[@]}")?"
+    else ask question "$(pick "Keep the old behaviour too?" "Which one wins on a tie?" "Rename it everywhere?")"; fi
+  fi
+  if [ $(( left -= 1 )) -le 0 ]; then
+    report done
+    printf '\n%s✓ Done.%s %sNext round soon.%s\n\n' "$green" "$off" "$dim" "$off"
+    sleep $(( 8 + RANDOM % 10 ))
+    left=$(( 6 + RANDOM % 10 ))
+    report working
+  fi
   f=$(pick "${files[@]}")
   case $(( RANDOM % 7 )) in
     0|1) d="($(( 40 + RANDOM % 400 )) lines)"; step "Reading $f" "Read $f" "$dim$d$off" ${#d} ;;

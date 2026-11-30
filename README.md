@@ -80,6 +80,9 @@ which Claude Code does on its own; nothing reads the screen. A small `rex do` sc
 wall is up and stops when it comes down. `status = false` in the `require` line (or `rex-wall --no-status`) keeps the
 names plain.
 
+To see it without your own agents, `demo/try-wall.sh` opens four stand-in agents on the wall (no Claude, no usage).
+They work, stop to ask and finish, so every mark shows within a minute; Enter in the script closes it all.
+
 From a shell:
 
 ```sh
