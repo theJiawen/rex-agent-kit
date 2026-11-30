@@ -13,6 +13,9 @@ app=$(rex client ls --json | jq -r 'first(.clients[] | select(.info.kind? == "ap
 [ -n "$app" ] || { echo "Open the Rex app first." >&2; exit 1; }
 back=$(rex client ls --json | jq -r --arg c "$app" '.clients[] | select(.client_id == $c) | .session_ids[0] // empty')
 
+# A demo closed in the app leaves its saved state behind: clear it first.
+last=${XDG_STATE_HOME:-$HOME/.local/state}/rex-wall/demo.json
+[ -f "$last" ] && ! rex session inspect "$(jq -r .demo "$last")" --json >/dev/null 2>&1 && "$here/start.sh" --stop >/dev/null
 "$here/start.sh" --stand-ins --no-view "${1:-4}" >/dev/null
 demo=$(jq -r .demo "${XDG_STATE_HOME:-$HOME/.local/state}/rex-wall/demo.json")
 close() {
