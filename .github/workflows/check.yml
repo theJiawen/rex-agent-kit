@@ -9,7 +9,7 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install Lua 5.1 (the version Rex runs)
         run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
       - name: Shell scripts parse and have no shellcheck errors
