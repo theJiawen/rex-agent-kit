@@ -4,6 +4,7 @@
 #   rex-wall on | off     tile / put back
 #   rex-wall -s SESSION   another session (default: the one you're in, or the only one there is)
 #   rex-wall --dry-run    show the grid it would make, change nothing
+#   rex-wall --no-status  leave the panes' labels plain (no ◐ working, ● blocked, ✓ done marks)
 # Programs keep running through both moves (Rex moves panes, it doesn't restart them).
 # The tabs' names and order are saved in ~/.local/state/rex-wall/ while tiled.
 set -euo pipefail
@@ -11,15 +12,21 @@ set -euo pipefail
 # Run from a Rex key, the PATH is the server's bare one: add where rex and jq usually live.
 PATH="$PATH:$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 
+# The status marks are lua/wall-status.lua beside this script's real file (it may be run through a link).
+self=$(readlink -f "$0" 2>/dev/null || echo "$0")
+marks=$(cd "$(dirname "$self")/../lua" 2>/dev/null && pwd)/wall-status.lua
+
 session=${REX_SESSION:-}
 mode=toggle
 dry=0
+status=1
 while [ $# -gt 0 ]; do
   case $1 in
     -s|--session) session=$2; shift 2 ;;
     on|off|toggle) mode=$1; shift ;;
     -n|--dry-run) dry=1; shift ;;
-    -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-status) status=0; shift ;;
+    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "rex-wall: unknown argument: $1 (see rex-wall --help)" >&2; exit 2 ;;
   esac
 done
@@ -40,6 +47,16 @@ move() {
     '{block_id: $b, anchor_block_id: $a, direction: $d, side: "after", ratio: $r}')" </dev/null >/dev/null
 }
 frac() { awk -v k="$1" 'BEGIN { printf "%.6f", 1 / k }'; }
+
+# Stop the status marks' watcher, if one runs for this wall, so it doesn't relabel panes being put back.
+stop_marks() {
+  local pid
+  pid=$(jq -r '.status_pid // empty' "$state" 2>/dev/null) || return 0
+  [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -q wall-status || return 0
+  kill "$pid" 2>/dev/null || return 0
+  for _ in 1 2 3 4 5 6 7 8 9 10; do ps -p "$pid" >/dev/null 2>&1 || return 0; sleep 0.1; done
+  kill -9 "$pid" 2>/dev/null || true
+}
 
 # A row of panes side by side, each the same width: IDS... (the first is already placed).
 row() {
@@ -111,6 +128,12 @@ if [ "$mode" = on ]; then
   # A pane alone in its tab takes the tab's name, so the grid says what each one is doing.
   jq -r '.windows[] | select(.blocks | length == 1) | [.blocks[0].block_id, .label] | @tsv' "$state" |
     while IFS=$'\t' read -r b label; do rex block rename -s "$sid" "$b" "$label" </dev/null >/dev/null; done
+  # Then each label shows what its program says it's doing, for as long as the wall is up.
+  if [ $status = 1 ] && [ -f "$marks" ]; then
+    nohup rex do -s "$sid" --args "$(jq -nc --arg s "$state" '{state: $s}')" "$marks" \
+      >"${state%.json}.log" 2>&1 </dev/null &
+    jq --argjson p $! '.status_pid = $p' "$state" >"$state.tmp" && mv "$state.tmp" "$state"
+  fi
   active=$(jq -r '.active_block_id // empty' "$state")
   [ -n "$active" ] && rex focus -s "$sid" "$active" >/dev/null
   echo "Tiled $n panes from $(jq '.windows | length' "$state") tabs into \"$n agents\" ($rows row(s)). Run rex-wall again to put them back."
@@ -120,6 +143,7 @@ else
   focused=$(jq -r --arg w "$wall" '.windows[] | select(.window_id == $w) | .focused_block_id // empty' <<<"$view")
   [ $dry = 1 ] && { echo "Would put back: $(jq -r '[.windows[].label] | join(", ")' "$state")"; exit 0; }
 
+  stop_marks
   back=0
   while IFS= read -r win; do
     label=$(jq -r .label <<<"$win")
@@ -137,7 +161,7 @@ else
 
   [ -z "$focused" ] && focused=$(jq -r '.active_block_id // empty' "$state")
   [ -n "$focused" ] && rex focus -s "$sid" "$focused" >/dev/null 2>&1 || true
-  rm -f "$state"
+  rm -f "$state" "${state%.json}.log"
   left=$(rex session inspect "$sid" --json | jq --arg w "$wall" '[.windows[] | select(.window_id == $w) | .layers[].blocks[]] | length')
   msg="Put $back pane(s) back in their own tabs."
   [ "$left" != 0 ] && msg="$msg $left pane(s) opened while tiled stay in the \"agents\" tab."

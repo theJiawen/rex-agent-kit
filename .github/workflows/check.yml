@@ -1,0 +1,21 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Lua 5.1 (the version Rex runs)
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+      - name: Shell scripts parse and have no shellcheck errors
+        run: |
+          files=$(grep -lE '^#!/usr/bin/env bash' bin/* demo/*.sh)
+          for f in $files; do bash -n "$f"; done
+          shellcheck --severity=error $files
+      - name: Lua files compile
+        run: for f in lua/*.lua; do luac5.1 -p "$f"; done

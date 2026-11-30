@@ -2,6 +2,7 @@
 -- once. Run it again to put each back in its own tab, named as before. The work is bin/rex-wall, beside this folder.
 --
 --   require("agent-kit.wall"){ key = "cmd+shift+a" }
+--   require("agent-kit.wall"){ key = "cmd+shift+a", status = false }   -- plain pane names, no ◐ ● ✓ ✕ marks
 
 -- Rex names a module by its path (no "@" in front, unlike plain Lua).
 local dir = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(/.*)/[^/]*$")
@@ -17,7 +18,9 @@ return function(opts)
     keywords    = "wall grid tile agents claude all tabs",
     run         = function(ctx, args)
       if ctx.session_id == nil then error("Agent Wall: open a session first", 0) end
-      local r, err = rex.exec({ opts.bin or WALL, "-s", ctx.session_id }, { timeout = 60 })
+      local argv = { opts.bin or WALL, "-s", ctx.session_id }
+      if opts.status == false then argv[#argv + 1] = "--no-status" end
+      local r, err = rex.exec(argv, { timeout = 60 })
       if r == nil then error(err, 0) end
       if not r.ok then error(r.stderr ~= "" and r.stderr or r.stdout, 0) end
       return { message = r.stdout }
