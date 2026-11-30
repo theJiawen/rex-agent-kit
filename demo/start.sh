@@ -93,8 +93,10 @@ for ((i = 0; i < n; i++)); do
     # Without Rex's variables a Claude doesn't know it's in Rex, so it won't rename the demo's session and tabs.
     label=${names[i]} dir=$root/$label
     cmd=(env -u REX_SESSION -u REX_BLOCK -u REX_SERVER "$claude_bin" --model "${DEMO_MODEL:-sonnet}")
-    # Every other one, up to --asks of them, keeps its permission prompts, so it stops and waits on you (🔵 on the wall).
-    if [ $(( i % 2 )) = 0 ] && [ $(( i / 2 )) -lt "$asks" ]; then :; else cmd+=(--dangerously-skip-permissions); fi
+    # Every other one, up to --asks of them, asks before each edit or command, so it stops and waits on you (🔵 on the
+    # wall). "default" by name: a configured mode such as auto would let it run without asking.
+    if [ $(( i % 2 )) = 0 ] && [ $(( i / 2 )) -lt "$asks" ]; then cmd+=(--permission-mode default)
+    else cmd+=(--dangerously-skip-permissions); fi
     cp -R "$here/project" "$dir"
   else
     label=${stand_ins[i]} dir=$root cmd=("$here/agent.sh" "$label")
