@@ -3,7 +3,8 @@
 # its own throwaway copy of demo/project under /tmp (permission prompts off, so none of them stops to ask). It shows the
 # session in the Rex app, hides the sidebar and makes the text bigger. The Claudes get their tasks DEMO_DELAY seconds
 # later (default 15), so you can start recording first and catch them starting.
-#   demo/start.sh [N]               N Claudes (2–6, default 6), on Sonnet unless DEMO_MODEL says otherwise
+#   demo/start.sh [N]               N Claudes (2–6, default 6), on Sonnet unless DEMO_MODEL says otherwise (haiku costs less)
+#   demo/start.sh --asks K [N]      K of them (every other tab) keep their permission prompts, to show agents waiting on you
 #   demo/start.sh --stand-ins [N]   stand-in agents (demo/agent.sh) instead: no Claude, no usage
 #   demo/start.sh --no-view ...     leave the app's view alone
 #   demo/start.sh --stop            close it and put the app back the way it was
@@ -50,7 +51,8 @@ case ${1:-} in
   --go)   # run in the background by a Claude demo: hand each Claude its task, a moment apart
     sleep "${DEMO_DELAY:-15}"
     demo=$(jq -r .demo "$state")
-    rex session inspect "$demo" --json | jq -r '.windows[] | [.label, .layers[0].blocks[0].block_id] | @tsv' |
+    # Each Claude's pane as it was started: by then the wall may have put them all in one tab.
+    jq -r '.panes // {} | to_entries[] | [.key, .value] | @tsv' "$state" |
       while IFS=$'\t' read -r label b; do
         for ((i = 0; i < ${#names[@]}; i++)); do
           [ "${names[i]}" = "$label" ] || continue
@@ -61,11 +63,12 @@ case ${1:-} in
     exit 0 ;;
 esac
 
-claude=1 view=1
+claude=1 view=1 asks=0
 while [ $# -gt 0 ]; do
   case $1 in
     --stand-ins) claude=0; shift ;;
     --no-view) view=0; shift ;;
+    --asks) asks=$2; shift 2 ;;
     *) break ;;
   esac
 done
@@ -89,7 +92,9 @@ for ((i = 0; i < n; i++)); do
   if [ $claude = 1 ]; then
     # Without Rex's variables a Claude doesn't know it's in Rex, so it won't rename the demo's session and tabs.
     label=${names[i]} dir=$root/$label
-    cmd=(env -u REX_SESSION -u REX_BLOCK -u REX_SERVER "$claude_bin" --model "${DEMO_MODEL:-sonnet}" --dangerously-skip-permissions)
+    cmd=(env -u REX_SESSION -u REX_BLOCK -u REX_SERVER "$claude_bin" --model "${DEMO_MODEL:-sonnet}")
+    # Every other one, up to --asks of them, keeps its permission prompts, so it stops and waits on you (🔵 on the wall).
+    if [ $(( i % 2 )) = 0 ] && [ $(( i / 2 )) -lt "$asks" ]; then :; else cmd+=(--dangerously-skip-permissions); fi
     cp -R "$here/project" "$dir"
   else
     label=${stand_ins[i]} dir=$root cmd=("$here/agent.sh" "$label")
@@ -103,8 +108,10 @@ done
 rex focus -s "$demo" 1 >/dev/null
 back=$(rex client ls --json | jq -r --arg c "$app" '.clients[] | select(.client_id == $c) | .session_ids[0] // empty')
 mkdir -p "$(dirname "$state")"
+panes=$(rex session inspect "$demo" --json | jq -c '[.windows[] | {(.label): .layers[0].blocks[0].block_id}] | add')
 jq -n --arg demo "$demo" --arg back "$back" --argjson view $([ $view = 1 ] && echo true || echo false) \
-  '{demo: $demo, back: $back, view: $view, toggles: (if $view then 1 else 0 end)}' >"$state"
+  --argjson panes "$panes" \
+  '{demo: $demo, back: $back, view: $view, toggles: (if $view then 1 else 0 end), panes: $panes}' >"$state"
 
 if [ $claude = 1 ]; then
   # A new folder makes Claude Code ask whether to trust it: say yes in each tab (they're copies of demo/project).
