@@ -7,7 +7,7 @@ Small tools for running a lot of coding agents in [Rex](https://www.superlogical
 - **Agent Wall** (`Cmd+Shift+A`): every tab of the session you're looking at, tiled into one grid tab, so you can
   watch all your agents work at once. Press it again and each one goes back to its own tab, named as before. Nothing
   restarts: Rex moves the panes, and the programs in them keep running. Each pane's name says what its agent is
-  doing: `◐` working, `●` waiting on you, `✓` done.
+  doing: ⏳ working, 🔵 waiting on you, ✅ done. The wall's tab counts who's waiting.
 - **New Claude** (`Cmd+Shift+C`): a new tab with Claude Code started, in the session you're looking at, so `Cmd+1…9`
   switches between your agents.
 
@@ -69,11 +69,13 @@ wall puts those marks on the panes instead:
 
 | Label | The agent is |
 | --- | --- |
-| `◐ auth-refactor` | working |
-| `● auth-refactor · permission` | waiting on you: a `permission`, a `question` or a login (`auth`) |
-| `✓ auth-refactor` | done, and you haven't clicked into its pane yet |
-| `✕ auth-refactor` | stopped with an error |
-| `auth-refactor` | idle |
+| ⏳ auth-refactor · 40% | working (how far along, when the agent says) |
+| 🔵 auth-refactor · permission · 2m | waiting on you: for a `permission`, a `question` or a login (`auth`), and how long it has |
+| ✅ auth-refactor | done, and you haven't clicked into its pane yet |
+| 🔴 auth-refactor | stopped with an error |
+| auth-refactor | idle |
+
+The wall's own tab says how many are waiting, such as `6 agents · 🔵 2 waiting`, so you see it from any other tab.
 
 It's what the agent itself tells Rex ([Program Status](https://www.superlogical.com/rex/docs/build/program-status)),
 which Claude Code does on its own; nothing reads the screen. A small `rex do` script keeps the labels current while the
