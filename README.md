@@ -6,7 +6,8 @@ Small tools for running a lot of coding agents in [Rex](https://www.superlogical
 
 - **Agent Wall** (`Cmd+Shift+A`): every tab of the session you're looking at, tiled into one grid tab, so you can
   watch all your agents work at once. Press it again and each one goes back to its own tab, named as before. Nothing
-  restarts: Rex moves the panes, and the programs in them keep running.
+  restarts: Rex moves the panes, and the programs in them keep running. Each pane's name says what its agent is
+  doing: `◐` working, `●` waiting on you, `✓` done.
 - **New Claude** (`Cmd+Shift+C`): a new tab with Claude Code started, in the session you're looking at, so `Cmd+1…9`
   switches between your agents.
 
@@ -62,6 +63,22 @@ The grid is rows of near-equal length, wider than tall: 4 tabs make 2×2, 6 make
 its tab's name while it's on the wall. A tab that was already split comes back split side by side. An agent that
 exits while on the wall is skipped on the way back. The tab names and order are kept in `~/.local/state/rex-wall/`
 while the wall is up.
+
+Rex marks a tab when its program is working or waiting on you, but on the wall every agent shares one tab, so the
+wall puts those marks on the panes instead:
+
+| Label | The agent is |
+| --- | --- |
+| `◐ auth-refactor` | working |
+| `● auth-refactor · permission` | waiting on you: a `permission`, a `question` or a login (`auth`) |
+| `✓ auth-refactor` | done, and you haven't clicked into its pane yet |
+| `✕ auth-refactor` | stopped with an error |
+| `auth-refactor` | idle |
+
+It's what the agent itself tells Rex ([Program Status](https://www.superlogical.com/rex/docs/build/program-status)),
+which Claude Code does on its own; nothing reads the screen. A small `rex do` script keeps the labels current while the
+wall is up and stops when it comes down. `status = false` in the `require` line (or `rex-wall --no-status`) keeps the
+names plain.
 
 From a shell:
 
