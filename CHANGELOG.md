@@ -12,11 +12,13 @@
 
 ### Added
 
-- `demo/start.sh --asks K`: K of the Claudes keep their permission prompts, so a recording shows agents waiting.
+- `demo/start.sh --asks K`: K of the Claudes start with `--permission-mode default`, so they stop and ask, and a
+  recording shows agents waiting on you.
 
 ### Changed
 
-- The README's GIF: six Claude Code agents on Haiku, with the status marks on the wall.
+- The README's GIF walks through the wall with six Claude Code agents on Haiku: the keys, and a close-up of each
+  status mark the first time it shows.
 
 ## 0.2.0 (2026-11-30)
 
