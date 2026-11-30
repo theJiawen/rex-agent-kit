@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1 (2026-11-30)
+
+### Fixed
+
+- When Agent Wall fails from its key, the error toast now says which step failed and where the whole error is:
+  every error from `rex-wall` also goes to `~/.local/state/rex-wall/errors.log`. Before, the toast cut the message
+  off before anything useful.
+
+### Changed
+
+- The README's GIF shows the status marks on the wall.
+
 ## 0.2.0 (2026-11-30)
 
 ### Added
