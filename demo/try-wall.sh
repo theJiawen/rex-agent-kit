@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # See the Agent Wall's status marks without your own agents: opens N stand-in agents (demo/agent.sh, no Claude, no
 # usage) in a Rex session named "demo", shows it in the Rex app and puts the wall up. The stand-ins work, stop to ask
-# (◐ → ●), and finish (✓), so every mark shows within a minute. Press Enter here to close it all.
+# (⏳ → 🔵), and finish (✅), so every mark shows within a minute. Press Enter here to close it all.
 #   demo/try-wall.sh [N]   N stand-ins, 2–6 (default 4)
 set -euo pipefail
 
@@ -28,7 +28,8 @@ sleep 1
 
 cat <<EOF
 The "demo" session is up in Rex, on the wall. Each pane's name follows its agent:
-  ◐ working   ● waiting on you (press Enter in that pane to answer)   ✓ done, until you click in
+  ⏳ working   🔵 waiting on you (press Enter in that pane to answer)   ✅ done, until you click in
+The wall's tab counts who's waiting.
 Cmd+Shift+A puts the tabs back (their own tab marks are Rex's) and again brings the wall back.
 
 Press Enter here to close the demo.
