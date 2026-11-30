@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.1 (2026-11-30)
+
+### Fixed
+
+- When Agent Wall fails from its key, the error toast now says which step failed and where the whole error is:
+  every error from `rex-wall` also goes to `~/.local/state/rex-wall/errors.log`. Before, the toast cut the message
+  off before anything useful.
+- `demo/start.sh` hands the Claudes their tasks even when the wall is already up. It looked for each one by its
+  tab's name, which the wall had merged into one tab.
+
+### Added
+
+- `demo/start.sh --asks K`: K of the Claudes start with `--permission-mode default`, so they stop and ask, and a
+  recording shows agents waiting on you.
+
+### Changed
+
+- The README's GIF walks through the wall with six Claude Code agents on Haiku: the keys, and a close-up of each
+  status mark the first time it shows.
+
 ## 0.2.0 (2026-11-30)
 
 ### Added

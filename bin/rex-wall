@@ -7,10 +7,17 @@
 #   rex-wall --no-status  leave the panes' labels plain (no ◐ working, ● blocked, ✓ done marks)
 # Programs keep running through both moves (Rex moves panes, it doesn't restart them).
 # The tabs' names and order are saved in ~/.local/state/rex-wall/ while tiled.
-set -euo pipefail
+set -Eeuo pipefail
 
 # Run from a Rex key, the PATH is the server's bare one: add where rex and jq usually live.
 PATH="$PATH:$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+
+# A key's error toast shows only the start of a message: every error also goes to errors.log, and a failed step
+# says which one it was and where the whole error is.
+errlog=${XDG_STATE_HOME:-$HOME/.local/state}/rex-wall/errors.log
+mkdir -p "$(dirname "$errlog")"
+exec 2> >(tee -a "$errlog" >&2)
+trap 'echo "see ${errlog/#$HOME/~}: rex-wall failed at line $LINENO, $(date "+%F %T"): ${BASH_COMMAND:0:120}" >&2' ERR
 
 # The status marks are lua/wall-status.lua beside this script's real file (it may be run through a link).
 self=$(readlink -f "$0" 2>/dev/null || echo "$0")
