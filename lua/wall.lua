@@ -22,7 +22,13 @@ return function(opts)
       if opts.status == false then argv[#argv + 1] = "--no-status" end
       local r, err = rex.exec(argv, { timeout = 60 })
       if r == nil then error(err, 0) end
-      if not r.ok then error(r.stderr ~= "" and r.stderr or r.stdout, 0) end
+      if not r.ok then
+        -- rex-wall says last which step failed and where the whole error is: put that first, where the toast shows it.
+        local msg = (r.stderr ~= "" and r.stderr or r.stdout):gsub("%s+$", "")
+        local last = msg:match("([^\n]*)$")
+        if last ~= msg then msg = last .. "\n" .. msg:sub(1, #msg - #last - 1) end
+        error(msg, 0)
+      end
       return { message = r.stdout }
     end,
   }
